@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SFSAN | Safe Reinforcement Learning for Crowd Navigation via Adaptive Social-Force Barriers</title>
+<meta name="description" content="SFSAN for crowd navigation: motion-aware social-force barriers, adaptive gains, crowd simulations, and experiments with a LIMO ground robot and Crazyflie UAVs.">
+<link rel="stylesheet" href="site.css">
+<script defer src="videos.js"></script>
+</head>
+<body id="top">
+<header class="masthead">
+  <h1>Safe Reinforcement Learning for Crowd Navigation <span>via Adaptive <span class="unit">Social-Force</span> Barriers</span></h1>
+  <p class="authors"><span>Jiajun Mo<sup>1,3</sup></span>
+    <span>Yunjie Jia<sup>5,*</sup></span>
+    <span>Di Feng<sup>1,3</sup></span>
+    <span>Yong Song<sup>1,2</sup></span>
+    <span>Xiaoli Wang<sup>1,3,*</sup></span>
+    <span>Aoshen Huang<sup>6</sup></span>
+    <span>Simon X. Yang<sup>4</sup></span></p>
+  <p class="institutions">
+    <span><sup>1</sup>School of Airspace Science and Engineering, Shandong University, Weihai, China</span>
+    <span><sup>2</sup>Shenzhen Research Institute of Shandong University, Shenzhen, China</span>
+    <span><sup>3</sup>Shandong Key Laboratory of Intelligent Electronic Packaging Testing and Application, Shandong University, Weihai, China</span>
+    <span><sup>4</sup>Advanced Robotics and Intelligent Systems Laboratory, School of Engineering, University of Guelph, Canada</span>
+    <span><sup>5</sup>Department of Mechanical and Aerospace Engineering, The Hong Kong University of Science and Technology, Hong Kong SAR, China</span>
+    <span><sup>6</sup>School of Control Science and Engineering, Shandong University, Jinan, China</span>
+  </p>
+  <p class="correspondence"><sup>*</sup>Corresponding authors: Yunjie Jia and Xiaoli Wang</p>
+  <nav aria-label="Project sections">
+    <a href="#overview">Overview</a>
+    <a href="#abstract">Abstract</a>
+    <a href="#method">Method</a>
+    <a href="#comparison">Comparison</a>
+    <a href="#results">Results</a>
+    <a href="#experiments">Ground trials</a>
+    <a href="#flight">3D flight</a>
+  </nav>
+</header>
+<main>
+  <figure id="overview" class="lead">
+    <div class="player">
+      <a class="preview" href="https://youtu.be/bNVRUjQJIew" target="_blank" rel="noopener" aria-label="Play SFSAN project overview">
+        <img src="videos/SFSAN-overview.jpg" alt="" width="1920" height="1080" fetchpriority="high" decoding="async">
+      </a>
+    </div>
+    <a class="watch" href="https://youtu.be/bNVRUjQJIew" target="_blank" rel="noopener" aria-label="Watch SFSAN project overview on YouTube">Watch on YouTube &#8599;</a>
+  </figure>
+
+  <section id="abstract">
+    <h2>Abstract</h2>
+    <p>Crowd navigation requires a robot to reach its goal efficiently while respecting the personal space of moving pedestrians. The classical social force model (SFM) explains motion through goal attraction and pedestrian repulsion, but their balance can halt progress, and repulsion does not guarantee that the robot maintains a prescribed social distance. Reinforcement learning (RL) enables flexible maneuvers by optimizing long-term return, yet collision penalties discourage unsafe actions without ruling them out. The challenge is to maintain the required separation without unduly restricting progress as crowd interactions evolve.</p>
+    <p>We propose Social Force-constrained Safe crowd-Adaptive Navigation (SFSAN), a safe reinforcement learning framework that transforms social-force potentials into motion-aware safety constraints and learns to adapt their intervention to evolving crowd interactions. Firstly, we derive elliptical control barrier functions (CBFs) from the SFM repulsive potential to encode prescribed clearance along predicted pedestrian motion. These barriers constrain robot&ndash;pedestrian relative velocity, while the preferred velocity from SFM attraction guides nominal policy learning. Secondly, to reduce unnecessary yielding, we develop a crowd-conditioned modulator that adapts each pedestrian's barrier gain to spatial interactions and recent crowd motion. The gains regulate constraint conservatism without changing the prescribed clearance.</p>
+    <p>Our policy reduces collisions relative to baselines in dense crowds, while adaptive gains yield fewer timeouts than a fixed gain in both crossing layouts. Trained with five pedestrians, it exceeds the strongest baseline's success rate by 24.67 percentage points in twenty-pedestrian circle crossing without retraining. Ground-robot trials demonstrate navigation among pedestrians, and flight experiments validate the three-dimensional extension.</p>
+  </section>
+
+  <section id="method">
+    <h2>Adaptive Social-Force Barriers</h2>
+    <p class="intro">Following a preferred velocity helps a robot reach its goal, but a pedestrian may be about to cross its path. SFSAN uses goal attraction to guide policy learning and pedestrian repulsion to construct safety constraints on the robot's velocity.</p>
+    <a class="figure-link diagram" href="media/sfsan.png" target="_blank" rel="noopener">
+      <img src="media/sfsan.png" width="2440" height="1384" alt="The SFSAN encoder supplies a nominal policy and a pedestrian-specific gain modulator. The safety filter combines these outputs with social-force barriers." loading="lazy" decoding="async">
+    </a>
+    <div class="mechanisms">
+      <figure>
+        <a class="figure-link" href="media/geometry.gif" target="_blank" rel="noopener">
+          <img src="media/geometry.gif" width="960" height="676" alt="The circular and elliptical barriers coincide at rest. As the pedestrian moves, the ellipse extends along the predicted step." loading="lazy" decoding="async">
+        </a>
+        <figcaption><b>Motion-aware safety constraints.</b> A circular barrier surrounds the pedestrian's current position. The social-force barrier extends along the predicted step (yellow arrow). The dashed circle shows the same clearance at the current position.</figcaption>
+      </figure>
+      <figure>
+        <a class="figure-link" href="media/native/gains-217.gif" target="_blank" rel="noopener">
+          <img src="media/native/gains-217.gif" width="1900" height="700" alt="On the left the robot detours toward the lower left with a fixed gain of 5.5. On the right SFSAN follows a shorter path through the same five pedestrians." loading="lazy" decoding="async">
+        </a>
+        <figcaption><b>Crowd-conditioned gains.</b> Both policies reach the goal in this trial. With a fixed gain of 5.5, the robot takes a wide detour: between 3.25 and 6.25 s, its distance to the goal increases from 7.13 to 9.36 m. SFSAN takes a more direct route and arrives in 9.00 s, compared with 18.25 s for the fixed-gain policy.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="comparison">
+    <h2>Baseline Comparisons</h2>
+    <p class="intro">Each pair shows a baseline (left) and SFSAN (right) facing identical pedestrian trajectories. For LSTM-RL and CADRL, we selected a five-pedestrian trial in which all three policies succeed and three denser trials in which only SFSAN reaches the goal. The yellow disk marks the robot and the red star its goal. Replays run at twice real time.</p>
+    <div class="switcher replays" role="group" aria-label="Baseline">
+      <input type="radio" name="baseline" id="baseline-sarl" checked>
+      <label for="baseline-sarl">SARL</label>
+      <div class="pair cases">
+        <figure>
+          <a class="figure-link" href="media/native/circle-5.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-5.gif" width="1400" height="700" alt="SARL and SFSAN in a circle crossing with 5 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>5 pedestrians</b><span>Goal in 11.00 s</span><span>Goal in 11.00 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-10.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-10.gif" width="1400" height="700" alt="SARL and SFSAN in a circle crossing with 10 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>10 pedestrians</b><span>Goal in 12.50 s</span><span>Goal in 12.75 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-15.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-15.gif" width="1400" height="700" alt="SARL and SFSAN in a circle crossing with 15 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>15 pedestrians</b><span class="failed">Collision at 6.25 s</span><span>Goal in 17.25 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-20.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-20.gif" width="1400" height="700" alt="SARL and SFSAN in a circle crossing with 20 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>20 pedestrians</b><span class="failed">Collision at 9.00 s</span><span>Goal in 10.25 s</span></figcaption>
+        </figure>
+      </div>
+      <input type="radio" name="baseline" id="baseline-lstm-rl">
+      <label for="baseline-lstm-rl">LSTM-RL</label>
+      <div class="pair cases">
+        <figure>
+          <a class="figure-link" href="media/native/circle-5-lstm-rl.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-5-lstm-rl.gif" width="1400" height="700" alt="LSTM-RL and SFSAN in a circle crossing with 5 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>5 pedestrians</b><span>Goal in 13.75 s</span><span>Goal in 11.00 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-10-lstm-rl.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-10-lstm-rl.gif" width="1400" height="700" alt="LSTM-RL and SFSAN in a circle crossing with 10 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>10 pedestrians</b><span class="failed">Collision at 8.00 s</span><span>Goal in 14.25 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-15-lstm-rl.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-15-lstm-rl.gif" width="1400" height="700" alt="LSTM-RL and SFSAN in a circle crossing with 15 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>15 pedestrians</b><span class="failed">Timeout</span><span>Goal in 13.75 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-20-lstm-rl.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-20-lstm-rl.gif" width="1400" height="700" alt="LSTM-RL and SFSAN in a circle crossing with 20 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>20 pedestrians</b><span class="failed">Timeout</span><span>Goal in 16.25 s</span></figcaption>
+        </figure>
+      </div>
+      <input type="radio" name="baseline" id="baseline-cadrl">
+      <label for="baseline-cadrl">CADRL</label>
+      <div class="pair cases">
+        <figure>
+          <a class="figure-link" href="media/native/circle-5-cadrl.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-5-cadrl.gif" width="1400" height="700" alt="CADRL and SFSAN in a circle crossing with 5 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>5 pedestrians</b><span>Goal in 11.25 s</span><span>Goal in 11.00 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-10-cadrl.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-10-cadrl.gif" width="1400" height="700" alt="CADRL and SFSAN in a circle crossing with 10 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>10 pedestrians</b><span class="failed">Collision at 7.75 s</span><span>Goal in 14.25 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-15-cadrl.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-15-cadrl.gif" width="1400" height="700" alt="CADRL and SFSAN in a circle crossing with 15 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>15 pedestrians</b><span class="failed">Collision at 8.00 s</span><span>Goal in 13.75 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-20-cadrl.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-20-cadrl.gif" width="1400" height="700" alt="CADRL and SFSAN in a circle crossing with 20 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>20 pedestrians</b><span class="failed">Timeout</span><span>Goal in 16.25 s</span></figcaption>
+        </figure>
+      </div>
+      <input type="radio" name="baseline" id="baseline-orca">
+      <label for="baseline-orca">ORCA</label>
+      <div class="pair cases">
+        <figure>
+          <a class="figure-link" href="media/native/circle-5-orca.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-5-orca.gif" width="1400" height="700" alt="ORCA and SFSAN in a circle crossing with 5 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>5 pedestrians</b><span class="failed">Collision at 6.00 s</span><span>Goal in 11.00 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-10-orca.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-10-orca.gif" width="1400" height="700" alt="ORCA and SFSAN in a circle crossing with 10 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>10 pedestrians</b><span class="failed">Collision at 5.75 s</span><span>Goal in 12.75 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-15-orca.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-15-orca.gif" width="1400" height="700" alt="ORCA and SFSAN in a circle crossing with 15 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>15 pedestrians</b><span class="failed">Collision at 11.75 s</span><span>Goal in 17.25 s</span></figcaption>
+        </figure>
+        <figure>
+          <a class="figure-link" href="media/native/circle-20-orca.gif" target="_blank" rel="noopener">
+            <img src="media/native/circle-20-orca.gif" width="1400" height="700" alt="ORCA and SFSAN in a circle crossing with 20 pedestrians" loading="lazy" decoding="async">
+          </a>
+          <figcaption><b>20 pedestrians</b><span class="failed">Collision at 4.50 s</span><span>Goal in 10.25 s</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="results">
+    <h2>Simulation Results</h2>
+    <figure class="result">
+      <a class="figure-link" href="media/density.png" target="_blank" rel="noopener">
+        <img src="media/density.png" width="2352" height="1632" alt="Success, collision, timeout and time to goal for SFSAN, SARL, LSTM-RL, CADRL and ORCA in crowds of 5, 10, 15 and 20 pedestrians." loading="lazy" decoding="async">
+      </a>
+      <figcaption><b>Generalization across crowd sizes.</b> We evaluated each method on 300 trials per crowd size. The learned policies were trained with five pedestrians and tested without retraining. With 20 pedestrians, SFSAN achieved the highest success rate (70.67%) and the lowest collision rate (9.67%), but took longer to reach the goal than the baselines on successful trials.</figcaption>
+    </figure>
+    <div class="result">
+      <div class="switcher scores" role="group" aria-label="Number of pedestrians">
+        <b>Pedestrians</b>
+        <input type="radio" name="size" id="size-5">
+        <label for="size-5">5</label>
+        <table aria-label="Circle crossing with 5 pedestrians">
+          <thead>
+            <tr><th scope="col">Method</th><th scope="col"><span>Success</span><abbr title="Success rate">SR</abbr> <small>(%)</small></th><th scope="col"><span>Collision</span><abbr title="Collision rate">CR</abbr> <small>(%)</small></th><th scope="col"><span>Timeout</span><abbr title="Timeout rate">TR</abbr> <small>(%)</small></th><th scope="col">TTG <small>(s)</small></th><th scope="col">ADC <small>(m)</small></th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">SFSAN</th><td><strong>100.00</strong></td><td><strong>0.00</strong></td><td><strong>0.00</strong></td><td>11.99</td><td><strong>0.19</strong></td></tr>
+            <tr><th scope="row">SARL</th><td>99.00</td><td>1.00</td><td><strong>0.00</strong></td><td>11.21</td><td>0.15</td></tr>
+            <tr><th scope="row">LSTM-RL</th><td>99.00</td><td><strong>0.00</strong></td><td>1.00</td><td>12.12</td><td>0.12</td></tr>
+            <tr><th scope="row">CADRL</th><td>91.00</td><td>7.00</td><td>2.00</td><td>11.33</td><td>0.14</td></tr>
+            <tr><th scope="row">ORCA</th><td>46.00</td><td>53.00</td><td>1.00</td><td><strong>10.89</strong></td><td>0.08</td></tr>
+          </tbody>
+        </table>
+        <input type="radio" name="size" id="size-10">
+        <label for="size-10">10</label>
+        <table aria-label="Circle crossing with 10 pedestrians">
+          <thead>
+            <tr><th scope="col">Method</th><th scope="col"><span>Success</span><abbr title="Success rate">SR</abbr> <small>(%)</small></th><th scope="col"><span>Collision</span><abbr title="Collision rate">CR</abbr> <small>(%)</small></th><th scope="col"><span>Timeout</span><abbr title="Timeout rate">TR</abbr> <small>(%)</small></th><th scope="col">TTG <small>(s)</small></th><th scope="col">ADC <small>(m)</small></th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">SFSAN</th><td><strong>97.67</strong></td><td><strong>0.33</strong></td><td>2.00</td><td>15.27</td><td><strong>0.17</strong></td></tr>
+            <tr><th scope="row">SARL</th><td>91.00</td><td>7.00</td><td>2.00</td><td><strong>11.42</strong></td><td>0.12</td></tr>
+            <tr><th scope="row">LSTM-RL</th><td>83.00</td><td>3.00</td><td>14.00</td><td>14.99</td><td>0.10</td></tr>
+            <tr><th scope="row">CADRL</th><td>69.00</td><td>23.00</td><td>8.00</td><td>13.93</td><td>0.14</td></tr>
+            <tr><th scope="row">ORCA</th><td>21.00</td><td>79.00</td><td><strong>0.00</strong></td><td>12.25</td><td>0.08</td></tr>
+          </tbody>
+        </table>
+        <input type="radio" name="size" id="size-15">
+        <label for="size-15">15</label>
+        <table aria-label="Circle crossing with 15 pedestrians">
+          <thead>
+            <tr><th scope="col">Method</th><th scope="col"><span>Success</span><abbr title="Success rate">SR</abbr> <small>(%)</small></th><th scope="col"><span>Collision</span><abbr title="Collision rate">CR</abbr> <small>(%)</small></th><th scope="col"><span>Timeout</span><abbr title="Timeout rate">TR</abbr> <small>(%)</small></th><th scope="col">TTG <small>(s)</small></th><th scope="col">ADC <small>(m)</small></th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">SFSAN</th><td><strong>86.33</strong></td><td><strong>2.67</strong></td><td>11.00</td><td>17.22</td><td><strong>0.17</strong></td></tr>
+            <tr><th scope="row">SARL</th><td>69.00</td><td>27.00</td><td>4.00</td><td><strong>12.25</strong></td><td>0.12</td></tr>
+            <tr><th scope="row">LSTM-RL</th><td>53.00</td><td>26.00</td><td>21.00</td><td>16.60</td><td>0.11</td></tr>
+            <tr><th scope="row">CADRL</th><td>42.00</td><td>31.00</td><td>27.00</td><td>15.50</td><td>0.14</td></tr>
+            <tr><th scope="row">ORCA</th><td>11.00</td><td>87.00</td><td><strong>2.00</strong></td><td>14.17</td><td>0.09</td></tr>
+          </tbody>
+        </table>
+        <input type="radio" name="size" id="size-20" checked>
+        <label for="size-20">20</label>
+        <table aria-label="Circle crossing with 20 pedestrians">
+          <thead>
+            <tr><th scope="col">Method</th><th scope="col"><span>Success</span><abbr title="Success rate">SR</abbr> <small>(%)</small></th><th scope="col"><span>Collision</span><abbr title="Collision rate">CR</abbr> <small>(%)</small></th><th scope="col"><span>Timeout</span><abbr title="Timeout rate">TR</abbr> <small>(%)</small></th><th scope="col">TTG <small>(s)</small></th><th scope="col">ADC <small>(m)</small></th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">SFSAN</th><td><strong>70.67</strong></td><td><strong>9.67</strong></td><td>19.67</td><td>18.33</td><td><strong>0.17</strong></td></tr>
+            <tr><th scope="row">SARL</th><td>46.00</td><td>48.00</td><td>6.00</td><td><strong>14.01</strong></td><td>0.12</td></tr>
+            <tr><th scope="row">LSTM-RL</th><td>36.00</td><td>32.00</td><td>32.00</td><td>17.36</td><td>0.12</td></tr>
+            <tr><th scope="row">CADRL</th><td>32.00</td><td>38.00</td><td>30.00</td><td>16.57</td><td>0.14</td></tr>
+            <tr><th scope="row">ORCA</th><td>3.00</td><td>97.00</td><td><strong>0.00</strong></td><td>17.05</td><td>0.09</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="metric-note">SR, CR and TR denote success, collision and timeout rates. Time to goal (TTG) covers successful trials only. Average danger clearance (ADC) is the mean clearance during nonterminal encounters below 0.2 m.</p>
+    </div>
+    <figure class="result">
+      <a class="figure-link" href="media/ablations.png" target="_blank" rel="noopener">
+        <img src="media/ablations.png" width="2352" height="942" alt="Six policy variants evaluated on five-person circle and square crossings. Columns show success, collisions, timeouts, time to goal and average danger clearance." loading="lazy" decoding="async">
+      </a>
+      <figcaption><b>Component ablations.</b> In five-person square crossing, replacing circular barriers with social-force barriers reduced the collision rate from 2.33% to 0.67%. Adaptive gains reduced the timeout rate from 17.00% to 1.33% relative to a fixed gain. Attraction guidance shortened successful trips in both layouts.</figcaption>
+    </figure>
+  </section>
+
+  <section id="experiments">
+    <h2>Ground Robot Experiments</h2>
+    <figure>
+      <div class="player">
+        <a class="preview" href="https://youtu.be/G026_6f160k" target="_blank" rel="noopener" aria-label="Play AgileX LIMO ground robot experiments">
+          <img src="videos/SFSAN-LIMO.jpg" alt="" width="1920" height="1080" loading="lazy" decoding="async">
+        </a>
+      </div>
+      <a class="watch" href="https://youtu.be/G026_6f160k" target="_blank" rel="noopener" aria-label="Watch AgileX LIMO ground robot experiments on YouTube">Watch on YouTube &#8599;</a>
+      <figcaption><b>Onboard perception and control.</b> The robot estimates pedestrian positions and velocities using an RGB-D camera and YOLOv8n. The Jetson Nano runs the policy and safety filter at 4 Hz. Computing a command takes about 30 ms, excluding perception and communication.</figcaption>
+    </figure>
+  </section>
+
+  <section id="flight">
+    <h2>Extension to 3D Flight</h2>
+    <p class="intro">In three dimensions, the elliptical region becomes a spheroid around each neighboring vehicle's predicted path. A separately trained policy controls one UAV among five noncooperative neighbors.</p>
+    <div class="pair flight">
+      <figure>
+        <a class="figure-link" href="media/native/flight-side.gif" target="_blank" rel="noopener">
+          <img src="media/native/flight-side.gif" width="960" height="540" alt="Oblique view of six Crazyflie UAVs in PyBullet. A green trail follows the controlled UAV as it turns around the group and reaches the yellow goal." loading="lazy" decoding="async">
+        </a>
+        <figcaption>PyBullet simulation at 1.1&ndash;1.9 m altitude. The green line traces the controlled UAV&#39;s flight to the yellow goal.</figcaption>
+      </figure>
+      <figure>
+        <div class="player">
+          <a class="preview" href="https://youtu.be/IcwOvlM5JW4" target="_blank" rel="noopener" aria-label="Play Crazyflie flight experiments">
+            <img src="videos/SFSAN-Crazyflie.jpg" alt="" width="1920" height="1080" loading="lazy" decoding="async">
+          </a>
+        </div>
+        <a class="watch" href="https://youtu.be/IcwOvlM5JW4" target="_blank" rel="noopener" aria-label="Watch Crazyflie flight experiments on YouTube">Watch on YouTube &#8599;</a>
+        <figcaption>Six Crazyflie UAVs tracked by motion capture.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="funding">
+    <h2>Acknowledgment</h2>
+    <p>This work is supported by Shenzhen Science and Technology Program (JCYJ20250604124223030).</p>
+  </section>
+</main>
+<footer>
+  <span>Social Force-constrained Safe crowd-Adaptive Navigation (SFSAN)</span>
+  <a href="#top">Back to top</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Publish only the static project site.
+*
+!/.gitignore
+!/.nojekyll
+!/README.md
+!/index.html
+!/site.css
+!/videos.js
+!/media/
+!/media/*.png
+!/media/*.gif
+!/media/native/
+!/media/native/*.gif
+!/videos/
+!/videos/*.jpg
