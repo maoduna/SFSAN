@@ -56,7 +56,7 @@
 
   <section id="method">
     <h2>Adaptive Social-Force Barriers</h2>
-    <p class="intro">During training, goal attraction guides the nominal policy toward the preferred velocity. At each step, a quadratic program (QP) filters the proposed velocity using relative velocity constraints derived from pedestrian repulsion. The QP penalizes deviations from the proposal and any relaxation of the constraints.</p>
+    <p class="intro">Following a preferred velocity helps a robot reach its goal, but a pedestrian may be about to cross its path. SFSAN uses goal attraction to guide policy learning and pedestrian repulsion to construct safety constraints on the robot's velocity.</p>
     <a class="figure-link diagram" href="media/sfsan.png" target="_blank" rel="noopener">
       <img src="media/sfsan.png" width="2440" height="1384" alt="The SFSAN encoder supplies a nominal policy and a pedestrian-specific gain modulator. The safety filter combines these outputs with social-force barriers." loading="lazy" decoding="async">
     </a>
@@ -65,13 +65,13 @@
         <a class="figure-link" href="media/geometry.gif" target="_blank" rel="noopener">
           <img src="media/geometry.gif" width="960" height="676" alt="The circular and elliptical barriers coincide at rest. As the pedestrian moves, the ellipse extends along the predicted step." loading="lazy" decoding="async">
         </a>
-        <figcaption><b>Motion-aware safety constraints.</b> The dashed circle accounts only for the pedestrian's current position. The ellipse has its foci at the current and predicted positions and encloses the prescribed clearance along the entire predicted step (yellow arrow).</figcaption>
+        <figcaption><b>Motion-aware safety constraints.</b> A circular barrier surrounds the pedestrian's current position. The social-force barrier extends along the predicted step (yellow arrow). The dashed circle shows the same clearance at the current position.</figcaption>
       </figure>
       <figure>
         <a class="figure-link" href="media/native/gains-217.gif" target="_blank" rel="noopener">
           <img src="media/native/gains-217.gif" width="1900" height="700" alt="On the left the robot detours toward the lower left with a fixed gain of 5.5. On the right SFSAN follows a shorter path through the same five pedestrians." loading="lazy" decoding="async">
         </a>
-        <figcaption><b>Crowd-conditioned gains.</b> SFSAN uses current interactions and three frames of crowd motion to adjust each pedestrian's gain without changing the clearance boundary. Both policies reach the goal in this trial. With a fixed gain of 5.5, the robot takes a wide detour: between 3.25 and 6.25 s, its distance to the goal increases from 7.13 to 9.36 m. SFSAN takes a more direct route and arrives in 9.00 s, compared with 18.25 s for the fixed-gain policy.</figcaption>
+        <figcaption><b>Crowd-conditioned gains.</b> Both policies reach the goal in this trial. With a fixed gain of 5.5, the robot takes a wide detour: between 3.25 and 6.25 s, its distance to the goal increases from 7.13 to 9.36 m. SFSAN takes a more direct route and arrives in 9.00 s, compared with 18.25 s for the fixed-gain policy.</figcaption>
       </figure>
     </div>
   </section>
@@ -201,7 +201,7 @@
       <a class="figure-link" href="media/density.png" target="_blank" rel="noopener">
         <img src="media/density.png" width="2352" height="1632" alt="Success, collision, timeout and time to goal for SFSAN, SARL, LSTM-RL, CADRL and ORCA in crowds of 5, 10, 15 and 20 pedestrians." loading="lazy" decoding="async">
       </a>
-      <figcaption><b>Generalization across crowd sizes.</b> We trained the learned policies in five-pedestrian circle crossing and tested them without retraining on 300 seeded trials per crowd size. SFSAN uses the five nearest pedestrians for both observations and constraints. With 20 pedestrians, SFSAN achieved 70.67% success versus 46.00% for SARL, a gain of 24.67 percentage points. SFSAN had fewer collisions (9.67% vs. 48.00%) but more timeouts (19.67% vs. 6.00%) and longer successful trips (18.33 vs. 14.01 s).</figcaption>
+      <figcaption><b>Generalization across crowd sizes.</b> We evaluated each method on 300 trials per crowd size. The learned policies were trained with five pedestrians and tested without retraining. With 20 pedestrians, SFSAN achieved the highest success rate (70.67%) and the lowest collision rate (9.67%), but took longer to reach the goal than the baselines on successful trials.</figcaption>
     </figure>
     <div class="result">
       <div class="switcher scores" role="group" aria-label="Number of pedestrians">
@@ -263,13 +263,13 @@
           </tbody>
         </table>
       </div>
-      <p class="metric-note">SR, CR and TR denote success, collision and timeout rates. Mean time to goal (TTG) includes successful trials only. Average danger clearance (ADC) is the mean minimum surface clearance over nonterminal steps with clearance from 0 to less than 0.2 m.</p>
+      <p class="metric-note">SR, CR and TR denote success, collision and timeout rates. Time to goal (TTG) covers successful trials only. Average danger clearance (ADC) is the mean clearance during nonterminal encounters below 0.2 m.</p>
     </div>
     <figure class="result">
       <a class="figure-link" href="media/ablations.png" target="_blank" rel="noopener">
         <img src="media/ablations.png" width="2352" height="942" alt="Six policy variants evaluated on five-person circle and square crossings. Columns show success, collisions, timeouts, time to goal and average danger clearance." loading="lazy" decoding="async">
       </a>
-      <figcaption><b>Component ablations.</b> With five pedestrians in square crossing, replacing circular barriers with elliptical ones reduced the collision rate from 2.33% to 0.67% at the same prescribed clearance. Compared with a fixed gain of 5.5, adaptive gains reduced timeouts from 17.00% to 1.33% in square crossing and from 8.67% to 0.00% in circle crossing. The square-crossing collision rate rose from 0.33% to 0.67% with gain adaptation. Attraction guidance shortened successful trips in both layouts.</figcaption>
+      <figcaption><b>Component ablations.</b> In five-person square crossing, replacing circular barriers with social-force barriers reduced the collision rate from 2.33% to 0.67%. Adaptive gains reduced the timeout rate from 17.00% to 1.33% relative to a fixed gain. Attraction guidance shortened successful trips in both layouts.</figcaption>
     </figure>
   </section>
 
@@ -282,19 +282,19 @@
         </a>
       </div>
       <a class="watch" href="https://youtu.be/G026_6f160k" target="_blank" rel="noopener" aria-label="Watch AgileX LIMO ground robot experiments on YouTube">Watch on YouTube &#8599;</a>
-      <figcaption><b>Onboard perception and control.</b> The AgileX LIMO detects pedestrians at 10 Hz using an Orbbec DaBai U3 RGB-D camera and YOLOv8n on a Jetson Nano. Depth measurements provide positions, and smoothed position differences yield velocities. The policy and QP run at 4 Hz, taking about 30 ms per 250 ms step, excluding image acquisition, detection and ROS communication. The robot publishes commands at 10 Hz.</figcaption>
+      <figcaption><b>Onboard perception and control.</b> The robot estimates pedestrian positions and velocities using an RGB-D camera and YOLOv8n. The Jetson Nano runs the policy and safety filter at 4 Hz. Computing a command takes about 30 ms, excluding perception and communication.</figcaption>
     </figure>
   </section>
 
   <section id="flight">
     <h2>Extension to 3D Flight</h2>
-    <p class="intro">For flight, we trained a separate 3D policy using the same encoder architecture and one gain per neighbor. A prolate spheroid encloses the prescribed clearance along each neighbor's predicted motion. In simulated sphere crossing, one controlled UAV and five neighbors follow intersecting routes at altitudes of 0.5&ndash;5.5 m.</p>
+    <p class="intro">In three dimensions, the elliptical region becomes a spheroid around each neighboring vehicle's predicted path. A separately trained policy controls one UAV among five noncooperative neighbors.</p>
     <div class="pair flight">
       <figure>
         <a class="figure-link" href="media/native/flight-side.gif" target="_blank" rel="noopener">
           <img src="media/native/flight-side.gif" width="960" height="540" alt="Oblique view of six Crazyflie UAVs in PyBullet. A green trail follows the controlled UAV as it turns around the group and reaches the yellow goal." loading="lazy" decoding="async">
         </a>
-        <figcaption>In this PyBullet replay, the green line traces the controlled UAV&#39;s flight to the yellow goal.</figcaption>
+        <figcaption>PyBullet simulation at 1.1&ndash;1.9 m altitude. The green line traces the controlled UAV&#39;s flight to the yellow goal.</figcaption>
       </figure>
       <figure>
         <div class="player">
@@ -303,7 +303,7 @@
           </a>
         </div>
         <a class="watch" href="https://youtu.be/IcwOvlM5JW4" target="_blank" rel="noopener" aria-label="Watch Crazyflie flight experiments on YouTube">Watch on YouTube &#8599;</a>
-        <figcaption>One Crazyflie navigates among five noncooperative UAVs. The NOKOV Motion Capture System tracks all six to update the observation history and barrier geometry.</figcaption>
+        <figcaption>Six Crazyflie UAVs tracked by motion capture.</figcaption>
       </figure>
     </div>
   </section>
